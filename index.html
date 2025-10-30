@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Form Q Bulk Entry & PDF Generation</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 30px auto;
+    max-width: 900px;
+    background: #f9f9f9;
+    color: #333;
+  }
+  form#formQEntry {
+    background: #fff;
+    padding: 20px 25px;
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    margin-bottom: 30px;
+  }
+  form#formQEntry label {
+    display: block;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  input[type=text], input[type=number], input[type=date], textarea {
+    width: 100%;
+    padding: 6px 10px;
+    margin-top: 5px;
+    border-radius: 5px;
+    border: 1.5px solid #ccc;
+    font-size: 14px;
+  }
+  input[type=text]:focus, input[type=number]:focus, input[type=date]:focus, textarea:focus {
+    border-color: #5b9bd5;
+    outline: none;
+    box-shadow: 0 0 6px #9db8f7;
+  }
+  textarea[readonly] {
+    background: #e9ecef;
+    cursor: not-allowed;
+  }
+  button {
+    margin-top: 10px;
+    margin-right: 12px;
+    padding: 10px 20px;
+    font-weight: 600;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    background-color: #5b9bd5;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  button:hover {
+    background-color: #3a7cc9;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+  }
+  thead tr {
+    background: #5b9bd5;
+    color: white;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 15px;
+    border-bottom: 1px solid #ddd;
+    font-size: 14px;
+  }
+  tbody tr:hover {
+    background: #ecf4ff;
+  }
+  td button {
+    background-color: #e74c3c;
+    padding: 6px 12px;
+    font-size: 14px;
+    border-radius: 5px;
+  }
+  td button:hover {
+    background-color: #c0392b;
+  }
+</style>
+</head>
+<body>
+
+<h2>Bulk Form Q Entry</h2>
+
+<form id="formQEntry">
+  <label>Name & Address of the Establishment:
+    <textarea id="establishmentName" rows="3" readonly>GENOVIC EXPLICATION Pvt Ltd
+NO.33,3rd Cross,4th Main,NGR Layout,Roopena Agrahara
+BANGALORE-68</textarea>
+  </label>
+  <label>Name and address of the Employer:
+    <textarea id="employerName" rows="3" readonly>M/S WEXFORD LABORATORIES (P) LTD
+#18 KIADB Indl. Area Antharasanahalli
+Tumkur, Karnataka</textarea>
+  </label>
+
+  <h3>Employee Details</h3>
+  <label>Employee Name: <input type="text" id="employeeName" required></label>
+  <label>Postal Address: <textarea id="address" rows="2" required></textarea></label>
+  <label>Permanent Address: <textarea id="permanentAddress" rows="2"></textarea></label>
+  <label>Father's/Husband's Name: <input type="text" id="fatherName"></label>
+  <label>Date of Birth: <input type="date" id="dob"></label>
+  <label>Date of Joining: <input type="date" id="doj"></label>
+  <label>Designation: <input type="text" id="designation"></label>
+  <label>Nature of Work Entrusted: <input type="text" id="natureOfWork"></label>
+  <label>Serial Number in Register: <input type="text" id="serialNumber"></label>
+  <label>Basic Wage: <input type="number" id="basicWage"></label>
+  <label>VDA/Allowances: <input type="number" id="vdaAllowance"></label>
+  <label>Other Allowances: <input type="number" id="otherAllowance"></label>
+
+  <button type="button" onclick="addEmployee()">Add Employee</button>
+  <button type="button" onclick="saveDataServer()">Save Data</button>
+  <button type="button" onclick="loadDataServer()">Load Data</button>
+</form>
+
+<h3>Employee List</h3>
+<table id="employeeTable">
+  <thead>
+    <tr><th>Name</th><th>Designation</th><th>Date of Birth</th><th>Date of Joining</th><th>Wages (Total)</th><th>Actions</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<button type="button" onclick="generateFormQ()">Generate Official Form Q PDFs</button>
+
+<script>
+let employees = [];
+
+function addEmployee() {
+  const emp = {
+    name: document.getElementById('employeeName').value.trim(),
+    address: document.getElementById('address').value.trim(),
+    permanentAddress: document.getElementById('permanentAddress').value.trim(),
+    fatherName: document.getElementById('fatherName').value.trim(),
+    dob: document.getElementById('dob').value,
+    doj: document.getElementById('doj').value,
+    designation: document.getElementById('designation').value.trim(),
+    natureOfWork: document.getElementById('natureOfWork').value.trim(),
+    serialNumber: document.getElementById('serialNumber').value.trim(),
+    basicWage: parseFloat(document.getElementById('basicWage').value) || 0,
+    vda: parseFloat(document.getElementById('vdaAllowance').value) || 0,
+    other: parseFloat(document.getElementById('otherAllowance').value) || 0
+  };
+  if(!emp.name || !emp.address) {
+    alert("Employee name and postal address are required.");
+    return;
+  }
+  employees.push(emp);
+  updateTable();
+  document.getElementById('formQEntry').reset();
+  document.getElementById('establishmentName').value = `GENOVIC EXPLICATION Pvt Ltd
+NO.33,3rd Cross,4th Main,NGR Layout,Roopena Agrahara
+BANGALORE-68`;
+  document.getElementById('employerName').value = `M/S WEXFORD LABORATORIES (P) LTD
+#18 KIADB Indl. Area Antharasanahalli
+Tumkur, Karnataka`;
+}
+
+function updateTable() {
+  const tbody = document.querySelector('#employeeTable tbody');
+  tbody.innerHTML = '';
+  employees.forEach((emp, index) => {
+    const tr = document.createElement('tr');
+    const totalWages = (emp.basicWage + emp.vda + emp.other).toFixed(2);
+    tr.innerHTML = `<td>${emp.name}</td><td>${emp.designation}</td><td>${emp.dob}</td><td>${emp.doj}</td><td>${totalWages}</td><td><button onclick="removeEmployee(${index})">Remove</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function removeEmployee(index) {
+  employees.splice(index, 1);
+  updateTable();
+}
+
+async function saveDataServer() {
+  try {
+    const response = await fetch('http://localhost:3000/save', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(employees)
+    });
+    const result = await response.json();
+    alert(result.message);
+  } catch (error) {
+    alert('Error saving data to server: ' + error.message);
+  }
+}
+
+async function loadDataServer() {
+  try {
+    const response = await fetch('http://localhost:3000/load');
+    employees = await response.json();
+    updateTable();
+  } catch (error) {
+    alert('Error loading data from server: ' + error.message);
+  }
+}
+
+async function generatePDFviaBackend(emp) {
+  emp.establishmentName = document.getElementById('establishmentName').value;
+  emp.employerName = document.getElementById('employerName').value;
+  try {
+    const response = await fetch('http://localhost:5000/generate-pdf', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(emp)
+    });
+    if (!response.ok) {
+      alert("PDF generation failed for " + emp.name);
+      return;
+    }
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `FormQ_${emp.name.replace(/\s/g, '')}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (error) {
+    alert('Error generating PDF: ' + error.message);
+  }
+}
+
+async function generateFormQ() {
+  if (employees.length === 0) {
+    alert("Please add at least one employee.");
+    return;
+  }
+  for (const emp of employees) {
+    await generatePDFviaBackend(emp);
+  }
+}
+
+window.onload = function() {
+  document.getElementById('establishmentName').value = `GENOVIC EXPLICATION Pvt Ltd
+NO.33,3rd Cross,4th Main,NGR Layout,Roopena Agrahara
+BANGALORE-68`;
+  document.getElementById('employerName').value = `M/S WEXFORD LABORATORIES (P) LTD
+#18 KIADB Indl. Area Antharasanahalli
+Tumkur, Karnataka`;
+  loadDataServer();
+};
+</script>
+
+</body>
+</html>
